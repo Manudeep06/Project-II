@@ -1,46 +1,109 @@
 # DART-RD
 
-Damage-Aware Ransomware Tracking and Recognition under Drift.
+Damage-Aware Ransomware Tracking and Recognition under Drift is a safe, offline research toolkit for studying early Windows ransomware detection under temporal drift and unseen-family shift.
 
-DART-RD is a research project for early Windows ransomware detection under temporal drift and unseen-family shift. It is designed to evaluate eight gaps:
+## What this repository implements
 
-1. Random-split evaluation bias
-2. Combined temporal and unseen-family testing
-3. Damage-aware early-detection measurement
-4. Hard-benign workload evaluation
-5. Drift characterisation
-6. Causal leakage prevention
-7. Open-set recognition and abstention
-8. Safe model adaptation
+The project is divided into phases and maps directly to the eight research gaps identified for the conference-paper plan.
 
-## Current status
+1. **Random-split evaluation bias**: random grouped split compared with stricter splits.
+2. **Combined temporal and unseen-family testing**: `temporal_family` split.
+3. **Damage-aware early detection**: files and bytes before alert.
+4. **Hard-benign false alerts**: false alerts grouped by benign workload.
+5. **Drift characterisation**: PSI and Jensen-Shannon feature-shift measures.
+6. **Causal evaluation**: feature extraction uses only events before each horizon.
+7. **Open-set behaviour**: calibrated abstention model helper.
+8. **Safe adaptation**: replay-assisted adaptation helper.
 
-The repository has been initialised. Code will be developed in testable milestones. No scientific results are claimed yet.
+## Safety and scientific status
 
-## Safety
+The repository contains no ransomware, malware executables or destructive file operations. The generator creates event-table rows only. Synthetic outputs validate software and do not support claims about real detection performance.
 
-This repository must not contain live ransomware, executable malware, credentials, private datasets, or unredacted personal data. Initial development uses harmless synthetic event records. Malware traces may be used only when lawfully obtained, properly licensed, sanitised, and handled in an authorised isolated environment.
+Real experiments require lawful, sanitised data with:
 
-## Planned structure
+- reliable collection or first-seen dates,
+- normalised ransomware-family labels,
+- timestamped endpoint file/process events,
+- benign hard-negative workloads.
 
-- `src/dartrd/`: Python package
-- `tests/`: automated tests
-- `configs/`: data, model, split, and experiment configurations
-- `docs/`: methodology, safety, and data documentation
-- `research-log/`: dated research decisions and evidence
-- `paper/`: paper tables, figures, and manuscript material
-
-## Development setup
-
-Requires Python 3.11 or newer.
+## Install
 
 ```bash
 python -m venv .venv
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
+# Windows: .venv\Scripts\activate
+# Linux/macOS: source .venv/bin/activate
+pip install -e ".[dev]"
+```
+
+## Run tests
+
+```bash
 pytest
 ```
 
-## Research integrity
+## Generate safe synthetic data
 
-Random seeds, dataset versions, exact split manifests, package versions, model configurations, raw prediction scores, and evaluation outputs will be recorded for reproducibility.
+```bash
+dartrd generate --output data/synthetic/events.csv --benign 80 --ransomware 100 --events 100
+```
+
+## Train one model
+
+```bash
+dartrd run \
+  --data data/synthetic/events.csv \
+  --strategy temporal_family \
+  --model logistic \
+  --output experiments/demo
+```
+
+Outputs:
+
+- `predictions.csv`
+- `damage.csv`
+- `false_alerts.csv`
+- `manifest.json`
+
+## Run the phased training workflow
+
+```bash
+dartrd run-phases \
+  --data data/synthetic/events.csv \
+  --output experiments/phased
+```
+
+Outputs:
+
+- one experiment folder per phase,
+- `phase_summary.csv`,
+- `phase_plan.json`.
+
+## Implemented phases
+
+See [`docs/PHASES.md`](docs/PHASES.md).
+
+Summary:
+
+- Phase 0: safety and repository setup.
+- Phase 1: event schema and validation.
+- Phase 2: leakage-resistant splits.
+- Phase 3: causal feature extraction.
+- Phase 4: baseline model training.
+- Phase 5: damage-aware and hard-benign evaluation.
+- Phase 6: drift, open-set and adaptation modules.
+- Phase 7: real dataset and conference-paper validation.
+
+## Repository map
+
+- `src/dartrd/data.py`: validation and safe synthetic traces.
+- `src/dartrd/features.py`: causal prefixes and behavioural features.
+- `src/dartrd/splits.py`: four split protocols and leakage audit.
+- `src/dartrd/models.py`: baselines, calibrated abstention and sequence proxy.
+- `src/dartrd/drift.py`: drift statistics and replay adaptation.
+- `src/dartrd/evaluation.py`: classification, damage and false-alert metrics.
+- `src/dartrd/experiment.py`: reproducible single-experiment runner.
+- `src/dartrd/phases.py`: phased training workflow.
+
+## Limitations
+
+This is research software, not production endpoint protection. Synthetic metrics are not scientific findings. Family aliases and date semantics must be normalised for real data. Adaptation requires labelled recent data.
