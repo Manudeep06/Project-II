@@ -43,6 +43,7 @@ class CanonicalEvent(BaseModel):
     relative_time_ms: int = Field(ge=0)
     process_id: str = Field(min_length=1)
     parent_process_id: str | None = None
+    process_depth: int = Field(default=0, ge=0)
     event_type: str
     object_type: str
     object_id: str | None = None
@@ -263,6 +264,7 @@ def generate_synthetic(
                 "relative_time_ms": elapsed,
                 "process_id": f"pid-{execution_id}",
                 "parent_process_id": None,
+                "process_depth": 0,
                 "event_type": event_type,
                 "object_type": object_type,
                 "object_id": object_id,

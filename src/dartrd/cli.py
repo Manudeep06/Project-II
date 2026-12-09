@@ -9,6 +9,7 @@ from .data import audit_events, generate_synthetic, read_event_table, write_even
 from .experiment import Config, run
 from .foundation import configure_logging, load_config, safe_output_path, set_global_seed, write_run_metadata
 from .phases import run_phases
+from .preprocessing import prepare_dataset
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -36,6 +37,14 @@ def build_parser() -> argparse.ArgumentParser:
     audit.add_argument("--output", required=True)
     audit.add_argument("--clean-output", default=None)
     audit.add_argument("--strict", action="store_true")
+
+    prepare = sub.add_parser("prepare-data", help="Preprocess data without modifying the raw source")
+    prepare.add_argument("--data", required=True)
+    prepare.add_argument("--output", required=True)
+    prepare.add_argument("--report", required=True)
+    prepare.add_argument("--family-aliases", default=None)
+    prepare.add_argument("--event-aliases", default=None)
+    prepare.add_argument("--near-duplicate-threshold", type=float, default=0.95)
 
     experiment = sub.add_parser("run", help="Train and evaluate one model/split experiment")
     experiment.add_argument("--data", required=True)
@@ -87,6 +96,18 @@ def main(argv: list[str] | None = None) -> None:
         report.write_json(args.output)
         if args.clean_output:
             write_event_table(clean, args.clean_output)
+        print(json.dumps(report.to_dict(), sort_keys=True))
+        return
+
+    if args.cmd == "prepare-data":
+        report = prepare_dataset(
+            source=args.data,
+            output=args.output,
+            report_path=args.report,
+            family_alias_path=args.family_aliases,
+            event_alias_path=args.event_aliases,
+            near_duplicate_threshold=args.near_duplicate_threshold,
+        )
         print(json.dumps(report.to_dict(), sort_keys=True))
         return
 
