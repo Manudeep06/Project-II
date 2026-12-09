@@ -1,0 +1,5 @@
+project_name: DART-RD
+seed: 42
+log_level: INFO
+output_root: experiments/foundation
+deterministic: true
