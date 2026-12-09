@@ -1,3 +1,2 @@
-"""DART-RD research package."""
-
-__version__ = "0.1.0"
+"""DART-RD: damage-aware ransomware research toolkit."""
+__version__="0.2.0"
