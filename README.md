@@ -1,46 +1,46 @@
 # DART-RD
 
-Damage-Aware Ransomware Tracking and Recognition under Drift.
+Damage-Aware Ransomware Tracking and Recognition under Drift is a safe, offline research toolkit for studying early Windows ransomware detection under temporal drift and unseen-family shift.
 
-DART-RD is a research project for early Windows ransomware detection under temporal drift and unseen-family shift. It is designed to evaluate eight gaps:
+## Eight implemented research dimensions
 
-1. Random-split evaluation bias
-2. Combined temporal and unseen-family testing
-3. Damage-aware early-detection measurement
-4. Hard-benign workload evaluation
-5. Drift characterisation
-6. Causal leakage prevention
-7. Open-set recognition and abstention
-8. Safe model adaptation
+1. Random versus grouped evaluation bias
+2. Combined chronological and unseen-family testing
+3. Files and bytes modified before alert
+4. False alerts by hard-benign workload
+5. Feature drift using PSI and Jensen-Shannon divergence
+6. Causal prefixes that exclude future events
+7. Calibrated open-set abstention
+8. Frozen versus replay-assisted adaptation
 
-## Current status
+## Safety and scientific status
 
-The repository has been initialised. Code will be developed in testable milestones. No scientific results are claimed yet.
+The repository contains no ransomware, malware executables or destructive file operations. The generator creates event-table rows only. Synthetic outputs validate software and do not support claims about real detection performance. Real experiments require lawful, sanitised data with reliable dates, family labels and timestamped endpoint events.
 
-## Safety
-
-This repository must not contain live ransomware, executable malware, credentials, private datasets, or unredacted personal data. Initial development uses harmless synthetic event records. Malware traces may be used only when lawfully obtained, properly licensed, sanitised, and handled in an authorised isolated environment.
-
-## Planned structure
-
-- `src/dartrd/`: Python package
-- `tests/`: automated tests
-- `configs/`: data, model, split, and experiment configurations
-- `docs/`: methodology, safety, and data documentation
-- `research-log/`: dated research decisions and evidence
-- `paper/`: paper tables, figures, and manuscript material
-
-## Development setup
-
-Requires Python 3.11 or newer.
+## Install and run
 
 ```bash
 python -m venv .venv
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
+# Windows: .venv\Scripts\activate
+# Linux/macOS: source .venv/bin/activate
+pip install -e ".[dev]"
 pytest
+dartrd generate --output data/synthetic/events.csv
+dartrd run --data data/synthetic/events.csv --strategy temporal_family --model logistic --output experiments/demo
 ```
 
-## Research integrity
+Outputs include `predictions.csv`, `damage.csv`, `false_alerts.csv` and `manifest.json`.
 
-Random seeds, dataset versions, exact split manifests, package versions, model configurations, raw prediction scores, and evaluation outputs will be recorded for reproducibility.
+## Repository map
+
+- `src/dartrd/data.py`: validation and safe synthetic traces
+- `features.py`: causal prefixes and behavioural features
+- `splits.py`: four protocols and leakage audit
+- `models.py`: baselines, sequence proxy and open-set model
+- `drift.py`: drift statistics and replay adaptation
+- `evaluation.py`: classification, damage and false-alert metrics
+- `experiment.py`: reproducible runner
+
+## Limitations
+
+This is research software, not production endpoint protection. Synthetic metrics are not findings. Family aliases and date semantics must be normalised for real data. Adaptation requires labelled recent data.
