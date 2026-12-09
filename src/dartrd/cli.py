@@ -5,7 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .data import generate_synthetic
+from .data import audit_events, generate_synthetic, read_event_table, write_event_table
 from .experiment import Config, run
 from .foundation import configure_logging, load_config, safe_output_path, set_global_seed, write_run_metadata
 from .phases import run_phases
@@ -25,10 +25,17 @@ def build_parser() -> argparse.ArgumentParser:
 
     generate = sub.add_parser("generate", help="Generate harmless synthetic event-table data")
     generate.add_argument("--output", default="data/synthetic/events.csv")
+    generate.add_argument("--audit-output", default=None)
     generate.add_argument("--seed", type=int, default=42)
     generate.add_argument("--benign", type=int, default=80)
     generate.add_argument("--ransomware", type=int, default=100)
     generate.add_argument("--events", type=int, default=100)
+
+    audit = sub.add_parser("audit-data", help="Validate an event table and write an audit report")
+    audit.add_argument("--data", required=True)
+    audit.add_argument("--output", required=True)
+    audit.add_argument("--clean-output", default=None)
+    audit.add_argument("--strict", action="store_true")
 
     experiment = sub.add_parser("run", help="Train and evaluate one model/split experiment")
     experiment.add_argument("--data", required=True)
@@ -66,15 +73,26 @@ def main(argv: list[str] | None = None) -> None:
         return
 
     if args.cmd == "generate":
-        output = Path(args.output)
-        output.parent.mkdir(parents=True, exist_ok=True)
         set_global_seed(args.seed)
-        generate_synthetic(n_benign=args.benign, n_ransomware=args.ransomware, seed=args.seed, events=args.events).to_csv(output, index=False)
-        print(output)
+        frame = generate_synthetic(args.benign, args.ransomware, args.seed, args.events)
+        output = write_event_table(frame, args.output)
+        _, report = audit_events(frame)
+        audit_output = Path(args.audit_output) if args.audit_output else output.with_suffix(output.suffix + ".audit.json")
+        report.write_json(audit_output)
+        print(json.dumps({"data": str(output), "audit": str(audit_output), **report.to_dict()}, sort_keys=True))
+        return
+
+    if args.cmd == "audit-data":
+        clean, report = audit_events(read_event_table(args.data), strict=args.strict)
+        report.write_json(args.output)
+        if args.clean_output:
+            write_event_table(clean, args.clean_output)
+        print(json.dumps(report.to_dict(), sort_keys=True))
         return
 
     if args.cmd == "run":
-        print(run(Config(data=args.data, output=args.output, strategy=args.strategy, model=args.model, seed=args.seed, threshold=args.threshold))["metrics"])
+        result = run(Config(data=args.data, output=args.output, strategy=args.strategy, model=args.model, seed=args.seed, threshold=args.threshold))
+        print(result["metrics"])
         return
 
     summary = run_phases(data=args.data, output=args.output, seed=args.seed, threshold=args.threshold)
