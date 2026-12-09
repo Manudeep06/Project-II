@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environments
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Data and experiment outputs
+data/raw/
+data/interim/
+data/processed/
+data/synthetic/*.parquet
+experiments/predictions/
+experiments/metrics/
+experiments/logs/
+models/
+mlruns/
+
+# Security-sensitive or prohibited files
+*.exe
+*.dll
+*.sys
+*.bin
+*.malware
+*.key
+*.pem
+*.p12
+*.pfx
+secrets/
+credentials/
+
+# Keep directory markers
+!.gitkeep
